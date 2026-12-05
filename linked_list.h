@@ -40,6 +40,8 @@ void *peek(int offset, Linked_list *lst);
 
 int peek_until(char *find, Linked_list *lst);
 
+int peek_until_function_definition(char *find, Linked_list *lst);
+
 struct Node *consume(int offset, Linked_list *lst);
 
 #endif /* LINKED_LIST_H */

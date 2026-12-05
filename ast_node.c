@@ -189,9 +189,9 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
     printf("Top of ParseFunction: %s\n", function_name);
     NodeFunction *func = (NodeFunction *) arena_alloc(a, sizeof(NodeFunction));
     func->name = function_name;
-    func->children = create_list();
-    func->hash = create_hashtable(10);
-    int x = peek_until(function_name, lst);
+    func->children = create_list();//TODO dont remember but think also needs removal?
+    func->hash = create_hashtable(10);//TODO this will be removed
+    int x = peek_until_function_definition(function_name, lst);
     Token *tok = peek(x, lst);
     if(strcmp(tok->data, function_name) == 0){
         consume(x, lst);
@@ -213,7 +213,7 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
     }
 
     tok = peek(x, lst);
-    if(strcmp(tok->data, "int") == 0){
+    if(strcmp(tok->data, "int") == 0){//TODO add here for more function return types
         consume(x, lst);
         func->returnType = TYPE_INT;
     }

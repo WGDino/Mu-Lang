@@ -125,6 +125,25 @@ int peek_until(char *find, Linked_list *lst){//TODO this needs to be fixxed
     return -2;
 }
 
+int peek_until_function_definition(char *find, Linked_list *lst){
+    struct Node *node = get_first(lst);
+    if(node == NULL) return -1;
+    
+    int count = 0;
+    while (node != get_head(lst)){
+        Token *token = (Token *)node->data;
+        Token *token_2 = (Token *)node->next->data;
+        Token *token_3 = (Token *)node->next->next->data;
+        if(strcmp(token->data, find) == 0 && strcmp(token_2->data, "(") == 0 && strcmp(token_3->type, "Type") == 0){
+            return count;
+        }
+        node = node->next;
+        count++;
+    }
+
+    return -2;
+}
+
 /*
     Returns: The consumed node from the list
 */
