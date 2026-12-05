@@ -56,45 +56,33 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
 
     Token *tok = peek(x, lst);
 
-    while ( strcmp(tok->data, "}") != 0){//TODO this check needs to be changed to enable parsing of more functions than just one
+    //Main function parsing
+    //Currently, this is parsing from '{' until it hits '}', this needs to be changed so we can parse multiple functions
+    while ( strcmp(tok->data, "}") != 0){//Parses One line at a time
         int is_var = 0;
-        if(strcmp(tok->type, "Type") == 0){
+        if(strcmp(tok->type, "Type") == 0){//Check if the first token on a line is a type -> Declaration
             NodeStmnt *decl;
-            if(strcmp(tok->data, "int") == 0){
+            if(strcmp(tok->data, "int") == 0){//Check if the type is an INT
                 TypeKind type = TYPE_INT;
                 consume(x, lst);
                 tok = peek(x, lst);
-                if(strcmp(tok->type, "Identifier") == 0){
+                if(strcmp(tok->type, "Identifier") == 0){//CHECK if the next token is an identifier -> if not we crash since it is not valid declaration
                     NodeExpr *ident = createExprNode(tok, EXPR_VARIABLE, a);
                     consume(x, lst);
                     tok = peek(x, lst);
                     NodeExpr *value = NULL;
 
-                    if(strcmp(tok->data, "=") == 0){
+                    if(strcmp(tok->data, "=") == 0){//CHECK for = as 3rd token
                         consume(x, lst);
                         Token *next = peek(x, lst);
                         Token *next_next = peek(x+1, lst);
                         FILE *tihi = fopen("test_out.txt", "w");
 
-                        if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){
-                            value = createExprNode(next, EXPR_FUNCTION_CALL, a);
-                            char *function_name = next->data;
-
-                            while (strcmp(next->data, ";") != 0){
-                                consume(x, lst);
-                                next = peek(x, lst);
-                            }
-
-                            consume(x, lst);
-                            NodeFunction *func = parse_function(lst, x, a, tihi, function_name);
-                            struct Node *pos = get_head(mainNode->functions);
-                            
-                            list_insert(function_name, "func", pos);
-                            insert(mainNode->hash, function_name, func);
-                            is_var = 2;
+                        if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){//This checks for daclaration too another variable e.g int y = x;
+                            value = parse_func_in_main(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
 
-                        else{
+                        else{//This checks for artimetic declaration e.g int y = 10 + 2;
                             while(strcmp(next->data, ";") != 0){
                                 if(!get_is_operator(next)){
                                     value = parse_expr(0, lst, x, a, &is_var, NULL, tihi);
@@ -174,6 +162,25 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     }
     consume(x, lst);
     return mainNode;
+}
+
+NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
+    value = createExprNode(next, EXPR_FUNCTION_CALL, a);
+    char *function_name = next->data;
+
+    while (strcmp(next->data, ";") != 0){
+        consume(x, lst);
+        next = peek(x, lst);
+    }
+
+    consume(x, lst);
+    NodeFunction *func = parse_function(lst, x, a, tihi, function_name);
+    struct Node *pos = get_head(mainNode->functions);
+                            
+    list_insert(function_name, "func", pos);
+    insert(mainNode->hash, function_name, func);
+    *is_var = 2;
+    return value;
 }
 
 NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name){//TODO debatable om tihi måste åka med hela tiden?
