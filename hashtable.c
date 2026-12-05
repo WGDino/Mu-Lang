@@ -60,8 +60,12 @@ void insert_int(Hashtable* table, const char* key, int value) {
 
 void *get(Hashtable* table, const char* key){
     unsigned long i = hash(key) % table->size;
+    unsigned long start = i;
     while(table->buckets[i].key && strcmp(table->buckets[i].key, key) != 0){
         i = (i + 1) % table->size;
+        if(i == start){
+            return NULL;
+        }
     }
 
     return table->buckets[i].value;
@@ -69,8 +73,12 @@ void *get(Hashtable* table, const char* key){
 
 int get_int(Hashtable* table, const char* key){
     unsigned long i = hash(key) % table->size;
+    unsigned long start = i;
     while(table->buckets[i].key && strcmp(table->buckets[i].key, key) != 0){
         i = (i + 1) % table->size;
+        if(i == start){
+            return -1;//Kollar inte efter en tom plats, det blir en early exit
+        }
     }
 
     return table->buckets[i].int_val;

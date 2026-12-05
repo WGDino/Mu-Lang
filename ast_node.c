@@ -176,17 +176,19 @@ NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Link
     }
 
     consume(x, lst);
-    NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
-    struct Node *pos = get_head(mainNode->functions);
-                            
-    list_insert(function_name, "func", pos);
-    insert(mainNode->hash, function_name, func);
-    *is_var = 2;
+    if(get(mainNode->hash, function_name) == NULL){//ensures that a function can get called multiple times
+        NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
+        struct Node *pos = get_head(mainNode->functions);                    
+        list_insert(function_name, "func", pos);
+        insert(mainNode->hash, function_name, func);
+    }
+
+    *is_var = 2;//Betyder att det är ett funktionsanrop
     return value;
 }
 
 NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode){//TODO debatable om tihi måste åka med hela tiden?
-    printf("Top of ParseFunction: %s\n", function_name);
+    //printf("Top of ParseFunction: %s\n", function_name);
     NodeFunction *func = (NodeFunction *) arena_alloc(a, sizeof(NodeFunction));
     func->name = function_name;
     func->children = create_list();//TODO dont remember but think also needs removal?
@@ -260,11 +262,12 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
                                 next = peek(x, lst);
                             }
                             consume(x, lst);
-                            NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
-                            struct Node *pos = get_head(mainNode->functions);
-
-                            list_insert(function_name, "func", pos);
-                            insert(mainNode->hash, function_name, func);
+                            if(get(mainNode->hash, function_name) == NULL){//ensures that a function can get called multiple times
+                                NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
+                                struct Node *pos = get_head(mainNode->functions);
+                                list_insert(function_name, "func", pos);
+                                insert(mainNode->hash, function_name, func);
+                            }
                             is_var = 2;
                         }
 
@@ -339,7 +342,7 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
         
     }
     consume(x, lst);
-    printf("End of parsefunc for: %s\n", function_name);
+    //printf("End of parsefunc for: %s\n", function_name);
     return func;
 }
 
