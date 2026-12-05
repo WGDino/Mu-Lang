@@ -43,7 +43,6 @@ void gen_windows(FILE *out, NodeProgram *prog){
     NodeFunction *main_node = prog->main;
 
     gen_function(out, main_node, true, hash);
-    
     win_boiler2(out);
 
     struct Node *head = get_head(main_node->functions);
@@ -51,8 +50,10 @@ void gen_windows(FILE *out, NodeProgram *prog){
     
     while(walk != head){
         char *function_name = (char *) walk->data;
+        //printf("Function %s parsing\n", function_name);
         fprintf(out, "%s:\n", function_name);
         gen_function(out, get(main_node->hash, function_name), false, hash);//TODO something here is not working with the return
+        //printf("Function %s parsed\n", function_name);
         walk = walk->next;
     }
 }
@@ -80,7 +81,7 @@ void gen_function(FILE *out, NodeFunction *func, bool is_main, Hashtable *hash){
         else if(strcmp(walk->data_type, "stmnt") == 0){
             NodeStmnt *stmnt = (NodeStmnt *) walk->data;
             
-            if(stmnt->is_const == 2){//TODO THIS WOULD THEN HAVE TO CHANGE IN ORDER TO FACILITATE WHAT I AM THINGKING
+            if(stmnt->is_const == 2){
                 if(stmnt->type == STMNT_DECLARATION){
                     if(stmnt->data.declaration.value->type == EXPR_FUNCTION_CALL){
                         char *function_name = stmnt->data.declaration.value->data.identifier.varName;
@@ -90,6 +91,7 @@ void gen_function(FILE *out, NodeFunction *func, bool is_main, Hashtable *hash){
                         fprintf(out, "    add rsp, 32\n");
                         fprintf(out, "    mov qword [rbp - %d],  rax\n", count_ints * 8);
                         insert_int(hash, stmnt->data.declaration.ident->data.identifier.varName, count_ints);
+                        count_ints = count_ints + 1;
                     }
                 }
             }
@@ -206,7 +208,23 @@ void second_math(NodeExpr *expr, FILE *out, Hashtable *hash){
 void first_math(NodeExpr *expr, FILE *out, Hashtable *hash){
     if(expr->data.binaryOp.left->type == EXPR_VARIABLE || expr->data.binaryOp.right->type == EXPR_VARIABLE){
         if(strcmp(expr->data.binaryOp.oper, "+") == 0){
-            printf("plus ident\n");//TODO
+            if(expr->data.binaryOp.left->type == EXPR_VARIABLE){
+                int offset = get_int(hash, expr->data.binaryOp.left->data.identifier.varName);
+                fprintf(out, "    mov rax, qword [rbp - %d]\n", (offset)*8);
+            }
+            else{
+                fprintf(out, "    mov rax, %d\n", expr->data.binaryOp.left->data.int_literal.intValue);
+            }
+
+            if(expr->data.binaryOp.right->type == EXPR_VARIABLE){
+                int offset = get_int(hash, expr->data.binaryOp.right->data.identifier.varName);
+                fprintf(out, "    mov rbx, qword [rbp - %d]\n", (offset)*8);
+            }
+            else{
+                fprintf(out, "    mov rbx, %d\n", expr->data.binaryOp.right->data.int_literal.intValue);
+            }
+
+            fprintf(out, "    add rax, rbx\n");
         }
 
         else if(strcmp(expr->data.binaryOp.oper, "-") == 0){

@@ -55,7 +55,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     }
 
     Token *tok = peek(x, lst);
-
+    printf("First part of AST - complete\n");
     //Main function parsing
     //Currently, this is parsing from '{' until it hits '}', this needs to be changed so we can parse multiple functions
     while ( strcmp(tok->data, "}") != 0){//Parses One line at a time
@@ -106,6 +106,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
                     if(value != NULL){
                         decl->data.declaration.value = value;
                     }
+                    
                 }
 
                 else{
@@ -164,6 +165,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     return mainNode;
 }
 
+//parses a function in the parse main function branch
 NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
     value = createExprNode(next, EXPR_FUNCTION_CALL, a);
     char *function_name = next->data;
@@ -174,7 +176,7 @@ NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Link
     }
 
     consume(x, lst);
-    NodeFunction *func = parse_function(lst, x, a, tihi, function_name);
+    NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
     struct Node *pos = get_head(mainNode->functions);
                             
     list_insert(function_name, "func", pos);
@@ -183,12 +185,12 @@ NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Link
     return value;
 }
 
-NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name){//TODO debatable om tihi måste åka med hela tiden?
+NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode){//TODO debatable om tihi måste åka med hela tiden?
+    printf("Top of ParseFunction: %s\n", function_name);
     NodeFunction *func = (NodeFunction *) arena_alloc(a, sizeof(NodeFunction));
     func->name = function_name;
     func->children = create_list();
     func->hash = create_hashtable(10);
-
     int x = peek_until(function_name, lst);
     Token *tok = peek(x, lst);
     if(strcmp(tok->data, function_name) == 0){
@@ -231,7 +233,6 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
     }
 
     tok = peek(x, lst);
-
     //TODO this can all be seperated into a function
     while ( strcmp(tok->data, "}") != 0){//TODO this check needs to be changed to enable parsing of more functions than just one
         int is_var = 0;
@@ -246,7 +247,6 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
                     consume(x, lst);
                     tok = peek(x, lst);
                     NodeExpr *value = NULL;
-                    int is_func = 0;
                     if(strcmp(tok->data, "=") == 0){
                         consume(x, lst);
                         Token *next = peek(x, lst);
@@ -260,13 +260,12 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
                                 next = peek(x, lst);
                             }
                             consume(x, lst);
-
-                            NodeFunction *func = parse_function(lst, x, a, tihi, function_name);
-                            struct Node *pos = get_head(func->functions);
+                            NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
+                            struct Node *pos = get_head(mainNode->functions);
 
                             list_insert(function_name, "func", pos);
-                            insert(func->hash, function_name, func);
-                            is_func = 1;
+                            insert(mainNode->hash, function_name, func);
+                            is_var = 2;
                         }
 
                         else{
@@ -288,9 +287,6 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
                         consume(x, lst);
                     }
                     
-                    if(is_func == 1){
-                        is_var = is_func;
-                    }
                     decl = createStmntNodeDec(type, ident, a, is_var);
                     func->ints++;
                     if(value != NULL){
@@ -343,6 +339,7 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
         
     }
     consume(x, lst);
+    printf("End of parsefunc for: %s\n", function_name);
     return func;
 }
 

@@ -8,5 +8,11 @@ main(int){
 
 fun(int){
     int f = 10;
-    return f;
+    int g = func();
+    int k = f + g;
+    return k;
+}
+
+func(int){
+    return 5;
 }
