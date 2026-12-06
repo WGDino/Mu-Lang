@@ -1,5 +1,4 @@
 main(int){
-    int f = 1;
-    bool x = true;
+    bool x = 2 != 3;
     return x;
 }

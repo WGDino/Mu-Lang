@@ -25,7 +25,7 @@ void token_reader(char* filename, Linked_list *lst, Token_types *tt){
                 if(num > 0){
                     token = token_create();
                     buffer[num] = '\0';
-                    
+
                     if(is_keyword(tt, buffer)){
                         update_token_type(token, "Keyword", num);
                     }
@@ -57,17 +57,49 @@ void token_reader(char* filename, Linked_list *lst, Token_types *tt){
 
                 if(read == '(' || read == ')' || read == ',' || read == ';' || read == '=' || read == '{' || read == '}' || read == '+' || read == '-' || read == '*' || read == '/' || read == '<' || read == '>'){//TODO handling in here similar to isKeyword
                     token = token_create();
-                    buffer[0] = read;
-                    buffer[1] = '\0';
-                    num = 2;
+                    if(buffer[0] == '=' && read == '='){//case för == eftersom det är två operatorer. != och liknande kan hanteras ovan
+                        struct Node *delete = get_head(lst)->previous;
+                        struct Node *temp = get_head(lst)->previous->previous;
+                        get_head(lst)->previous = temp;
+                        temp->next = get_head(lst);
+                        remove_node(delete);
+                        buffer[1] = '=';
+                        buffer[2] = '\0';
+                        num = 3;   
+                    }
+
+                    else if(buffer[0] == '!' && read == '='){
+                        buffer[1] = '=';
+                        buffer[2] = '\0';
+                        num = 3;   
+                    }
+
+                    else{
+                        buffer[0] = read;
+                        buffer[1] = '\0';
+                        num = 2;
+                    }
+                    
                     update_token_type(token, buffer, num);
                     update_token_data(token, buffer, num);
                     if(is_operator(tt, buffer)){
                         set_is_operator(token, true);
                     }
                     list_insert(token, "token", node);
+                    if(num == 3){
+                        buffer[0] = ' ';
+                    }
                     num = 0;
                 }
+
+                if(read == '!'){
+                    buffer[0] = read;
+                }
+
+                if(read == ' ' || read == '\t' || read == '\n' || read == '\r'){
+                    buffer[0] = read;
+                }
+                
             }
         }
         fclose(input);

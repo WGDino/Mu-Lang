@@ -63,12 +63,19 @@ void gen_function(FILE *out, NodeFunction *func, bool is_main, Hashtable *hash){
     struct Node *walk = get_first(func->children);
     fprintf(out, "    push rbp\n");
     fprintf(out, "    mov rbp, rsp\n");
+    size_t variables_space;
+    if(func->ints % 2 == 0){//to ensure that we have 16 bytes of padding
+        variables_space = func->ints;
+    }else{
+        variables_space = func->ints + 1;
+    }
+
     if(is_main){
-        fprintf(out, "    sub rsp, %lld\n", 8*func->ints + 32);
+        fprintf(out, "    sub rsp, %zu\n", 8*variables_space + 32);
     }
 
     else{
-        fprintf(out, "    sub rsp, %lld\n", 8*func->ints);
+        fprintf(out, "    sub rsp, %zu\n", 8*variables_space);
     }
     int count_ints = 1;//TODO change this to something smarter l8r
 
@@ -405,6 +412,22 @@ void *push_expr(NodeExpr *expr){
 
         else if(strcmp(expr->data.binaryOp.oper, "/") == 0){
             result = left / right;
+        }
+
+        else if(strcmp(expr->data.binaryOp.oper, "<") == 0){
+            result = left < right;
+        }
+
+        else if(strcmp(expr->data.binaryOp.oper, ">") == 0){
+            result = left > right;
+        }
+
+        else if(strcmp(expr->data.binaryOp.oper, "==") == 0){
+            result = left == right;
+        }
+
+        else if(strcmp(expr->data.binaryOp.oper, "!=") == 0){
+            result = left != right;
         }
 
         memcpy(ptr, &result, sizeof(int));

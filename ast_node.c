@@ -245,8 +245,15 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
         int is_var = 0;
         if(strcmp(tok->type, "Type") == 0){
             NodeStmnt *decl;
-            if(strcmp(tok->data, "int") == 0){
-                TypeKind type = TYPE_INT;
+            if(strcmp(tok->data, "int") == 0 || strcmp(tok->data, "bool") == 0){
+                TypeKind type;
+                if(strcmp(tok->data, "int") == 0){
+                    type = TYPE_INT;
+                }
+
+                else if(strcmp(tok->data, "bool") == 0){
+                    type = TYPE_BOOL;
+                }
                 consume(x, lst);
                 tok = peek(x, lst);
                 if(strcmp(tok->type, "Identifier") == 0){
@@ -354,6 +361,7 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
 NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int *is_var, NodeExpr *created, FILE *out){
     NodeExpr *lhs;
     Token *data = peek(offset, lst);
+    printf("Data: %s\n", data->data);
 
     if(created == NULL){
         if (get_is_operator(data)) {
@@ -369,8 +377,8 @@ NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int
         }
 
         else{
-            printf("Data: %s\n", data->type);
             if(strcmp(data->type, "Int_Lit") == 0){
+                printf("here med %s\n", data->data);
                 lhs = createExprNode(data, EXPR_INT_LITERAL, a);
             }
 
@@ -457,6 +465,7 @@ NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int
                 binaryop->data.binaryOp.left = lhs;
                 binaryop->data.binaryOp.oper = operator;
                 binaryop->data.binaryOp.right = rhs;
+                printf("Stmnt: %d %s %d\n", lhs->data.int_literal.intValue, operator, rhs->data.int_literal.intValue);
                 return binaryop;   
             }
         }
@@ -482,7 +491,7 @@ int check_presedence(char *data){
         return 3;
     }
 
-    else if(strcmp(data, "<") == 0 || strcmp(data, ">") == 0){
+    else if(strcmp(data, "<") == 0 || strcmp(data, ">") == 0 || strcmp(data, "==") == 0 || strcmp(data, "!=") == 0){
         return 1;
     }
 
