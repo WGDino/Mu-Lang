@@ -418,6 +418,21 @@ void *push_expr(NodeExpr *expr){
         memcpy(ptr, &val, sizeof(int));
         return ptr;
     }
+
+    else if(expr->type == EXPR_BOOL_LITERAL){//TODO error handle for case where none of ifs are true
+        void* ptr = malloc(sizeof(int));
+        int val;
+        if(strcmp(expr->data.bool_literal.boolValue, "true") == 0){
+            val = 1;
+        }
+
+        else if(strcmp(expr->data.bool_literal.boolValue, "false") == 0){
+            val = 0;
+        }
+
+        memcpy(ptr, &val, sizeof(int));
+        return ptr;
+    }
     return NULL;
 }
 

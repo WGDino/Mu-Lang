@@ -27,7 +27,8 @@ typedef enum {
     EXPR_CHAR_LITERAL,      // Represents a literal value like an integer, float, string, etc.
     EXPR_BINARY_OP,    // Binary operation like +, -, *, /
     EXPR_VARIABLE,     // Refers to a variable (e.g., `x`)
-    EXPR_FUNCTION_CALL // Function call like `foo(1, 2)`
+    EXPR_FUNCTION_CALL, // Function call like `foo(1, 2)`
+    EXPR_BOOL_LITERAL
 } ExprType;
 
 typedef enum {
@@ -54,6 +55,10 @@ typedef struct NodeExpr {
         struct {
             char charValue;
         } char_literal;
+
+        struct {
+            char *boolValue;
+        }bool_literal;
 
         struct {
             char *varName;   // The name of the variable (for EXPR_VARIABLE)

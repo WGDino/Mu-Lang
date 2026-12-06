@@ -12,6 +12,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     mainNode->children = create_list();
     mainNode->functions = create_list();
     mainNode->hash = create_hashtable(10);//TODO rework this so it grows when needed
+    mainNode->ints = 0;
     int x = peek_until("main", lst);//TODO this will not work if we have variables named main_node lets say. Probs add _ in alpha_num
     
     Token *data = peek(x, lst);
@@ -62,8 +63,17 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
         int is_var = 0;
         if(strcmp(tok->type, "Type") == 0){//Check if the first token on a line is a type -> Declaration
             NodeStmnt *decl;
-            if(strcmp(tok->data, "int") == 0){//Check if the type is an INT
-                TypeKind type = TYPE_INT;
+            printf("AST 1\n");
+            if(strcmp(tok->data, "int") == 0 || strcmp(tok->data, "bool") == 0){//Check if the type is an INT
+                TypeKind type;
+                if(strcmp(tok->data, "int") == 0){
+                    type = TYPE_INT;
+                }
+
+                else if(strcmp(tok->data, "bool") == 0){
+                    type = TYPE_BOOL;
+                }
+                
                 consume(x, lst);
                 tok = peek(x, lst);
                 if(strcmp(tok->type, "Identifier") == 0){//CHECK if the next token is an identifier -> if not we crash since it is not valid declaration
@@ -78,11 +88,11 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
                         Token *next_next = peek(x+1, lst);
                         FILE *tihi = fopen("test_out.txt", "w");
 
-                        if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){//This checks for daclaration too another variable e.g int y = x;
+                        if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){//This checks for daclaration too a function e.g y = fun()
                             value = parse_func_in_main(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
 
-                        else{//This checks for artimetic declaration e.g int y = 10 + 2;
+                        else{//This checks for artimetic declaration e.g int y = 10 + 2 or comparisons e.g 10 < 2;
                             while(strcmp(next->data, ";") != 0){
                                 if(!get_is_operator(next)){
                                     value = parse_expr(0, lst, x, a, &is_var, NULL, tihi);
@@ -113,12 +123,6 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
                     perror("Expected Identifier!");
                     return NULL;
                 }
-            }
-
-            else if(strcmp(tok->data, "bool") == 0){
-                TypeKind type = TYPE_BOOL;
-                //TODO IMPLEMENT THIS WITH THE ABOVE INT PARSING CODE. NEED TO GO THROUGH AND FIGURE OUT + COMMENT THE ABOVE
-                //TODO this is assigning to a bool
             }
             
             struct Node *pos = get_head(mainNode->children);
@@ -193,6 +197,7 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
     func->name = function_name;
     func->children = create_list();//TODO dont remember but think also needs removal?
     func->hash = create_hashtable(10);//TODO this will be removed
+    func->ints = 0;
     int x = peek_until_function_definition(function_name, lst);
     Token *tok = peek(x, lst);
     if(strcmp(tok->data, function_name) == 0){
@@ -364,7 +369,14 @@ NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int
         }
 
         else{
-            lhs = createExprNode(data, EXPR_INT_LITERAL, a);
+            printf("Data: %s\n", data->type);
+            if(strcmp(data->type, "Int_Lit") == 0){
+                lhs = createExprNode(data, EXPR_INT_LITERAL, a);
+            }
+
+            else if(strcmp(data->type, "bool") == 0){
+                lhs = createExprNode(data, EXPR_BOOL_LITERAL, a);
+            }
         }
     }
 
@@ -459,15 +471,19 @@ NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int
 
 int check_presedence(char *data){
     if(strcmp(data, "+") == 0){
-        return 1;
+        return 2;
     }
 
     else if(strcmp(data, "-") == 0){
-        return 1;
+        return 2;
     }
 
     else if(strcmp(data, "*") == 0 || strcmp(data, "/") == 0){
-        return 2;
+        return 3;
+    }
+
+    else if(strcmp(data, "<") == 0 || strcmp(data, ">") == 0){
+        return 1;
     }
 
     else{
@@ -537,6 +553,10 @@ NodeExpr* createExprNode(Token *token, int type, Arena *a){
     
     case EXPR_BINARY_OP:
         expr->data.binaryOp.oper = "0";
+        break;
+
+    case EXPR_BOOL_LITERAL:
+        expr->data.bool_literal.boolValue = token->data;
         break;
     default:
         break;
