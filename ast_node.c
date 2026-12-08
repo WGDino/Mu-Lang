@@ -17,7 +17,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     
     Token *data = peek(x, lst);
     if(strcmp(data->data, "main") == 0){
-        consume(x, lst);
+        consume(x, lst);//TODO instead of this consume --> we send everything from here to parse_function?
     }
 
     else{
@@ -89,21 +89,11 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
                         FILE *tihi = fopen("test_out.txt", "w");
 
                         if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){//This checks for daclaration too a function e.g y = fun()
-                            value = parse_func_in_main(value, next, a, x, lst, tihi, mainNode, &is_var);
+                            value = parse_func(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
 
                         else{//This checks for artimetic declaration e.g int y = 10 + 2 or comparisons e.g 10 < 2;
-                            while(strcmp(next->data, ";") != 0){
-                                if(!get_is_operator(next)){
-                                    value = parse_expr(0, lst, x, a, &is_var, NULL, tihi);
-                                }
-
-                                else{
-                                    int pres = check_presedence(next->data);
-                                    value = parse_expr(pres, lst, x, a, &is_var, value, tihi);
-                                }
-                                next = peek(x, lst);
-                            }
+                            value = parse_decl_expr(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
                     }
 
@@ -169,8 +159,24 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     return mainNode;
 }
 
+NodeExpr *parse_decl_expr(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
+    while(strcmp(next->data, ";") != 0){
+        if(!get_is_operator(next)){
+            value = parse_expr(0, lst, x, a, is_var, NULL, tihi);
+        }
+
+        else{
+            int pres = check_presedence(next->data);
+            value = parse_expr(pres, lst, x, a, is_var, value, tihi);
+        }
+        next = peek(x, lst);
+    }
+
+    return value;
+}
+
 //parses a function in the parse main function branch
-NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
+NodeExpr *parse_func(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
     value = createExprNode(next, EXPR_FUNCTION_CALL, a);
     char *function_name = next->data;
 
@@ -181,7 +187,7 @@ NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Link
 
     consume(x, lst);
     if(get(mainNode->hash, function_name) == NULL){//ensures that a function can get called multiple times
-        NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
+        NodeFunction *func = parse_function(lst, a, tihi, function_name, mainNode);
         struct Node *pos = get_head(mainNode->functions);                    
         list_insert(function_name, "func", pos);
         insert(mainNode->hash, function_name, func);
@@ -191,7 +197,7 @@ NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Link
     return value;
 }
 
-NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode){//TODO debatable om tihi måste åka med hela tiden?
+NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode){//TODO debatable om tihi måste åka med hela tiden?
     //printf("Top of ParseFunction: %s\n", function_name);
     NodeFunction *func = (NodeFunction *) arena_alloc(a, sizeof(NodeFunction));
     func->name = function_name;
@@ -267,34 +273,11 @@ NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, 
                         Token *next_next = peek(x+1, lst);
                         FILE *tihi = fopen("test_out.txt", "w");
                         if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){
-                            value = createExprNode(next, EXPR_FUNCTION_CALL, a);
-                            char *function_name = next->data;
-                            while (strcmp(next->data, ";") != 0){
-                                consume(x, lst);
-                                next = peek(x, lst);
-                            }
-                            consume(x, lst);
-                            if(get(mainNode->hash, function_name) == NULL){//ensures that a function can get called multiple times
-                                NodeFunction *func = parse_function(lst, x, a, tihi, function_name, mainNode);
-                                struct Node *pos = get_head(mainNode->functions);
-                                list_insert(function_name, "func", pos);
-                                insert(mainNode->hash, function_name, func);
-                            }
-                            is_var = 2;
+                            value = parse_func(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
 
                         else{
-                            while(strcmp(next->data, ";") != 0){
-                                if(!get_is_operator(next)){
-                                    value = parse_expr(0, lst, x, a, &is_var, NULL, tihi);
-                                }
-
-                                else{
-                                    int pres = check_presedence(next->data);
-                                    value = parse_expr(pres, lst, x, a, &is_var, value, tihi);
-                                }
-                                next = peek(x, lst);
-                            }
+                            value = parse_decl_expr(value, next, a, x, lst, tihi, mainNode, &is_var);
                         }
                     }
 

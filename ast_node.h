@@ -132,8 +132,10 @@ void print_expr(NodeExpr *expr);
 
 int check_presedence(char *data);
 
-NodeFunction *parse_function(Linked_list *lst, int offset, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode);
+NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *function_name, NodeFunction *mainNode);
 
-NodeExpr *parse_func_in_main(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var);
+NodeExpr *parse_func(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var);
+
+NodeExpr *parse_decl_expr(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var);
 
 #endif
