@@ -88,6 +88,11 @@ typedef struct NodeStmnt {
             NodeExpr *value;
         } declaration;
 
+        struct {
+            NodeExpr *condition;
+            Linked_list *children;
+        } if_stmnt;
+
         NodeExpr *ret;
     } data;
 } NodeStmnt;
