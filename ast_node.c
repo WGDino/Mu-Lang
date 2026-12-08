@@ -7,155 +7,9 @@ NodeProgram *createProgramNode(Linked_list *lst, Arena *a){//4 mb
 }
 
 NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle this
-    NodeFunction *mainNode = (NodeFunction *) arena_alloc(a, sizeof(NodeFunction));
-    mainNode->name = "Main";
-    mainNode->children = create_list();
-    mainNode->functions = create_list();
-    mainNode->hash = create_hashtable(10);//TODO rework this so it grows when needed
-    mainNode->ints = 0;
-    int x = peek_until("main", lst);//TODO this will not work if we have variables named main_node lets say. Probs add _ in alpha_num
+    FILE *tihi = fopen("test_out.txt", "w");
+    NodeFunction *mainNode = parse_function(lst, a, tihi, "main", NULL);
     
-    Token *data = peek(x, lst);
-    if(strcmp(data->data, "main") == 0){
-        consume(x, lst);//TODO instead of this consume --> we send everything from here to parse_function?
-    }
-
-    else{
-        perror("Main not found!");
-        return NULL;
-    }
-
-    data = peek(x, lst);
-    if(strcmp(data->data, "(") == 0){
-        consume(x, lst);
-    }
-
-    else{
-        perror("Main function structure!");
-        return NULL;
-    }
-
-    data = peek(x, lst);
-    if(strcmp(data->data, "int") == 0){
-        consume(x, lst);
-        mainNode->returnType = TYPE_INT;
-    }
-
-    data = peek(x, lst);
-    if(strcmp(data->data, ",") == 0){
-        //TODO handle args to main here
-    }
-
-    else if(strcmp(data->data, ")") == 0){
-        consume(x, lst);
-    }
-
-    data = peek(x, lst);
-    if(strcmp(data->data, "{") == 0){
-        consume(x, lst);
-    }
-
-    Token *tok = peek(x, lst);
-    printf("First part of AST - complete\n");
-    //Main function parsing
-    //Currently, this is parsing from '{' until it hits '}', this needs to be changed so we can parse multiple functions
-    while ( strcmp(tok->data, "}") != 0){//Parses One line at a time
-        int is_var = 0;
-        if(strcmp(tok->type, "Type") == 0){//Check if the first token on a line is a type -> Declaration
-            NodeStmnt *decl;
-            printf("AST 1\n");
-            if(strcmp(tok->data, "int") == 0 || strcmp(tok->data, "bool") == 0){//Check if the type is an INT
-                TypeKind type;
-                if(strcmp(tok->data, "int") == 0){
-                    type = TYPE_INT;
-                }
-
-                else if(strcmp(tok->data, "bool") == 0){
-                    type = TYPE_BOOL;
-                }
-                
-                consume(x, lst);
-                tok = peek(x, lst);
-                if(strcmp(tok->type, "Identifier") == 0){//CHECK if the next token is an identifier -> if not we crash since it is not valid declaration
-                    NodeExpr *ident = createExprNode(tok, EXPR_VARIABLE, a);
-                    consume(x, lst);
-                    tok = peek(x, lst);
-                    NodeExpr *value = NULL;
-
-                    if(strcmp(tok->data, "=") == 0){//CHECK for = as 3rd token
-                        consume(x, lst);
-                        Token *next = peek(x, lst);
-                        Token *next_next = peek(x+1, lst);
-                        FILE *tihi = fopen("test_out.txt", "w");
-
-                        if (strcmp(next->type, "Identifier") == 0 && strcmp(next_next->data, "(") == 0){//This checks for daclaration too a function e.g y = fun()
-                            value = parse_func(value, next, a, x, lst, tihi, mainNode, &is_var);
-                        }
-
-                        else{//This checks for artimetic declaration e.g int y = 10 + 2 or comparisons e.g 10 < 2;
-                            value = parse_decl_expr(value, next, a, x, lst, tihi, mainNode, &is_var);
-                        }
-                    }
-
-                    else if(strcmp(tok->data, ";") == 0){
-                        consume(x, lst);
-                    }
-                    
-                    decl = createStmntNodeDec(type, ident, a, is_var);
-                    mainNode->ints++;
-                    if(value != NULL){
-                        decl->data.declaration.value = value;
-                    }
-                    
-                }
-
-                else{
-                    perror("Expected Identifier!");
-                    return NULL;
-                }
-            }
-            
-            struct Node *pos = get_head(mainNode->children);
-            list_insert(decl, "stmnt", pos);
-        }
-
-        else if(strcmp(tok->type, "Identifier") == 0){
-            //TODO this third
-            //TODO this is simply re-assigning to a variable
-        }
-
-        else if(strcmp(tok->type, "Keyword") == 0){
-            //TODO this next since return is a keyword
-            //TODO this will need additions for returning a bool
-            if(strcmp(tok->data, "return") == 0){//TODO rework this to be in a loop to parse expression returns + use constant folding checks
-                consume(x, lst);
-                tok = peek(x, lst);
-                NodeExpr *expr;
-                if(strcmp(tok->type, "Identifier") == 0){
-                    is_var = 1;
-                    expr = createExprNode(tok, EXPR_VARIABLE, a);
-                    consume(x, lst);
-                }
-
-                else if(strcmp(tok->type, "Int_Lit") == 0){
-                    expr = createExprNode(tok, EXPR_INT_LITERAL, a);
-                    consume(x, lst);
-                }
-
-                NodeStmnt *ret = createStmntNodeRet(expr, a, is_var);
-                struct Node *pos = get_head(mainNode->children);
-                list_insert(ret, "stmnt", pos);
-            }
-
-        }
-        
-        tok = peek(x, lst);
-        if(strcmp(tok->data, ";") == 0){
-            consume(x, lst);
-        }
-        
-    }
-    consume(x, lst);
     return mainNode;
 }
 
@@ -204,14 +58,20 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
     func->children = create_list();//TODO dont remember but think also needs removal?
     func->hash = create_hashtable(10);//TODO this will be removed
     func->ints = 0;
+    if(mainNode == NULL){
+        func->functions = create_list();
+        mainNode = func;
+    }
     int x = peek_until_function_definition(function_name, lst);
     Token *tok = peek(x, lst);
+    printf("Function: %s\n", function_name);
     if(strcmp(tok->data, function_name) == 0){
+        printf("Function: %s\n", function_name);
         consume(x, lst);
     }
 
     else{
-        perror("Function not found!");
+        perror("Function not found: ");//TODOFix how to send an argument here
         return NULL;
     }
 

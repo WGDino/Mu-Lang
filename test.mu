@@ -8,5 +8,5 @@ main(int){
 }
 
 fun(int){
-    return 6;
+    return 14;
 }

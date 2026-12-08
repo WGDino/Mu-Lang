@@ -41,8 +41,8 @@ int main(int argc, char *argv[]){
     }
     
     Arena arena = arena_create(1024*1024*8);
-    //printf("0\n");
-    //print_list(lst, print_token);
+    printf("0\n");
+    print_list(lst, print_token);
 
     NodeProgram *prog = ast_build(lst, &arena);//TODO Somethign deeply wrong in here:)
 
