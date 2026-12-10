@@ -157,6 +157,19 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                     return NULL;
                 }
             }
+
+            else if(strcmp(tok->data, "if") == 0){
+                consume(x, lst);
+                tok = peek(x, lst);
+                //TODO CREATE A IF-node here
+                if(strcmp(tok->data, "(") == 0){
+                    NodeExpr *condition = NULL;
+                    consume(x, lst);
+                    tok = peek(x, lst);
+                    FILE *tihi = fopen("test_out.txt", "w");//TODO DEBATABLE THIS THING
+                    condition = parse_decl_expr(condition, tok, a, x, lst, tihi, mainNode, &is_var);
+                }
+            }
             
             struct Node *pos = get_head(func->children);
             list_insert(decl, "stmnt", pos);
