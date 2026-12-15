@@ -13,7 +13,7 @@ NodeFunction *createMainNode(Linked_list *lst, Arena *a) {//TODO error handle th
     return mainNode;
 }
 
-NodeExpr *parse_decl_expr(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){
+NodeExpr *parse_decl_expr(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var){//TODO this might need a rename
     while(strcmp(next->data, ";") != 0){
         if(!get_is_operator(next)){
             value = parse_expr(0, lst, x, a, is_var, NULL, tihi);
@@ -161,13 +161,17 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
             else if(strcmp(tok->data, "if") == 0){
                 consume(x, lst);
                 tok = peek(x, lst);
-                //TODO CREATE A IF-node here
                 if(strcmp(tok->data, "(") == 0){
                     NodeExpr *condition = NULL;
                     consume(x, lst);
                     tok = peek(x, lst);
                     FILE *tihi = fopen("test_out.txt", "w");//TODO DEBATABLE THIS THING
                     condition = parse_decl_expr(condition, tok, a, x, lst, tihi, mainNode, &is_var);
+                    NodeStmnt *if_node = createStmntIf(condition, a, is_var);
+                }
+
+                else{
+                    perror("If syntax!");
                 }
             }
             
@@ -384,6 +388,16 @@ NodeStmnt* createStmntNodeRet(NodeExpr *expr, Arena *a, int is_const){
     stmnt->type = STMNT_RETURN;
     stmnt->data.ret = expr;
     stmnt->is_const = is_const;
+
+    return stmnt;
+}
+
+NodeStmnt* createStmntIf(NodeExpr *expr, Arena *a, int is_const){
+    NodeStmnt *stmnt = (NodeStmnt *) arena_alloc(a, sizeof(NodeStmnt));
+    stmnt->type = STMNT_IF;
+    stmnt->is_const = is_const;
+    stmnt->data.if_stmnt.children = create_list();
+    stmnt->data.if_stmnt.condition = expr;
 
     return stmnt;
 }

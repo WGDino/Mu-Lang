@@ -34,7 +34,8 @@ typedef enum {
 typedef enum {
     STMNT_ASSIGNMENT,
     STMNT_DECLARATION,
-    STMNT_RETURN
+    STMNT_RETURN,
+    STMNT_IF
 } StmntType;
 
 typedef struct NodeExpr {
@@ -121,6 +122,8 @@ NodeProgram *createProgramNode(Linked_list *lst, Arena *a);
 NodeFunction *createMainNode(Linked_list *lst, Arena *a);
 
 NodeExpr* createExprNode(Token *token, int type, Arena *a);
+
+NodeStmnt* createStmntIf(NodeExpr *expr, Arena *a, int is_const);
 
 NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int *is_var, NodeExpr *created, FILE *out);
 
