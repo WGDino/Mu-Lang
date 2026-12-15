@@ -168,6 +168,10 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                     FILE *tihi = fopen("test_out.txt", "w");//TODO DEBATABLE THIS THING
                     condition = parse_decl_expr(condition, tok, a, x, lst, tihi, mainNode, &is_var);
                     NodeStmnt *if_node = createStmntIf(condition, a, is_var);
+                    while ( strcmp(tok->data, "}") != 0){//TODO should parse until 
+                        //TODO we need parts of the function parse code in here but not the part creating the function pre-amble
+                        //TODO WE ARE HERE
+                    }
                 }
 
                 else{
@@ -218,6 +222,7 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
     return func;
 }
 
+//Parses one expression e.g the hard part of a statement until ; is found and returns. 
 NodeExpr *parse_expr(int presedence, Linked_list *lst, int offset, Arena *a, int *is_var, NodeExpr *created, FILE *out){
     NodeExpr *lhs;
     Token *data = peek(offset, lst);
