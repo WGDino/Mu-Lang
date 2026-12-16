@@ -141,4 +141,6 @@ NodeExpr *parse_func(NodeExpr *value, Token *next, Arena *a, int x, Linked_list 
 
 NodeExpr *parse_decl_expr(NodeExpr *value, Token *next, Arena *a, int x, Linked_list *lst, FILE *tihi, NodeFunction *mainNode, int *is_var);
 
+void parse_block(Linked_list *lst, Linked_list *children, Arena *a, int x, FILE *out, NodeFunction *func, NodeFunction *mainNode, Token *tok);
+
 #endif

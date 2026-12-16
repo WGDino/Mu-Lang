@@ -106,8 +106,13 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
     }
 
     tok = peek(x, lst);
-    //TODO this can all be seperated into a function
-    while ( strcmp(tok->data, "}") != 0){//TODO this check needs to be changed to enable parsing of more functions than just one
+    parse_block(lst, func->children, a, x, out, func, mainNode, tok);
+
+    return func;
+}
+
+void parse_block(Linked_list *lst, Linked_list *children, Arena *a, int x, FILE *out, NodeFunction *func, NodeFunction *mainNode, Token *tok){
+    while ( strcmp(tok->data, "}") != 0){
         int is_var = 0;
         if(strcmp(tok->type, "Type") == 0){
             NodeStmnt *decl;
@@ -121,6 +126,7 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                     type = TYPE_BOOL;
                 }
                 consume(x, lst);
+                printf("Right before error: %s\n", tok->data);
                 tok = peek(x, lst);
                 if(strcmp(tok->type, "Identifier") == 0){
                     NodeExpr *ident = createExprNode(tok, EXPR_VARIABLE, a);
@@ -153,8 +159,8 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                 }
 
                 else{
-                    perror("Expected Identifier!");
-                    return NULL;
+                    printf("Actually got: %s\n", tok->data);
+                    perror("Expected Identifier!");//TODO how does this propegate/get handled?
                 }
             }
 
@@ -179,7 +185,7 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                 }
             }
             
-            struct Node *pos = get_head(func->children);
+            struct Node *pos = get_head(children);
             list_insert(decl, "stmnt", pos);
         }
 
@@ -205,7 +211,7 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
                 }
 
                 NodeStmnt *ret = createStmntNodeRet(expr, a, is_var);
-                struct Node *pos = get_head(func->children);
+                struct Node *pos = get_head(children);
                 list_insert(ret, "stmnt", pos);
             }
 
@@ -217,9 +223,6 @@ NodeFunction *parse_function(Linked_list *lst, Arena *a, FILE *out, char *functi
         }
         
     }
-    consume(x, lst);
-    //printf("End of parsefunc for: %s\n", function_name);
-    return func;
 }
 
 //Parses one expression e.g the hard part of a statement until ; is found and returns. 
